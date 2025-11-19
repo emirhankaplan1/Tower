@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>JELLY TOWERS</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap');
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0; padding: 0; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; height: 100vh;
+            background: linear-gradient(180deg, #89f7fe 0%, #66a6ff 100%);
+            font-family: 'Fredoka One', cursive; overflow: hidden;
+            user-select: none; -webkit-user-select: none;
+        }
+
+        .screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; transition: opacity 0.3s; overflow: hidden; }
+
+        /* --- DIL BUTONU --- */
+        #lang-btn {
+            position: absolute; top: 20px; left: 20px;
+            background: #fff; color: #333;
+            border: 3px solid #eee; border-radius: 15px;
+            padding: 10px 15px; font-family: 'Fredoka One', cursive; font-size: 18px;
+            cursor: pointer; z-index: 100; box-shadow: 0 4px 0 #ddd;
+            transition: transform 0.1s;
+        }
+        #lang-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #ddd; }
+
+        /* --- ANA MENÜ YATAY BUTONLAR --- */
+        .menu-buttons-row {
+            display: flex; flex-direction: row; gap: 15px;
+            justify-content: center; align-items: center; width: 90%;
+            flex-wrap: wrap; z-index: 20;
+        }
+
+        .menu-btn {
+            background: #fff; color: #FF6B6B; font-family: 'Fredoka One', cursive; font-size: 20px;
+            padding: 15px 25px; border: 4px solid #fff; border-radius: 25px; cursor: pointer;
+            box-shadow: 0 6px 0 #efefef, 0 10px 15px rgba(0,0,0,0.1);
+            transition: all 0.2s; min-width: 140px; flex: 1; text-transform: uppercase;
+        }
+        .menu-btn:hover { transform: scale(1.05); }
+        .menu-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #efefef; }
+        .menu-btn.continue { background: #FFD700; color: #fff; border-color: #ffeaa7; box-shadow: 0 6px 0 #d4b100; }
+        .menu-btn.continue:active { box-shadow: 0 2px 0 #d4b100; }
+        .menu-btn.records { background: #a29bfe; color: #fff; border-color: #a29bfe; box-shadow: 0 6px 0 #6c5ce7; }
+
+        /* --- OVERLAY & POPUP --- */
+        .overlay-screen {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px);
+            z-index: 200; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .overlay-btn-container { display: flex; flex-direction: column; gap: 15px; margin-top: 20px; width: 80%; max-width: 320px; }
+        .go-btn-container { display: flex; gap: 15px; margin-top: 20px; }
+        .big-btn, .go-btn {
+            border: none; padding: 15px 20px; border-radius: 50px; font-family: 'Fredoka One', cursive; font-size: 20px;
+            cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,0.2); transition: transform 0.1s; color: #fff;
+            display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+        .go-btn { width: auto; min-width: 140px; }
+        .big-btn:active, .go-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,0.2); }
+        .btn-green, .go-btn.retry { background: #2ecc71; box-shadow: 0 6px 0 #27ae60; }
+        .btn-green:active, .go-btn.retry:active { box-shadow: 0 2px 0 #27ae60; }
+        .btn-yellow { background: #f1c40f; box-shadow: 0 6px 0 #f39c12; } .btn-yellow:active { box-shadow: 0 2px 0 #f39c12; }
+        .btn-red, .go-btn.menu { background: #e74c3c; box-shadow: 0 6px 0 #c0392b; } .btn-red:active { box-shadow: 0 2px 0 #c0392b; }
+        .btn-blue { background: #3498db; box-shadow: 0 6px 0 #2980b9; } .btn-blue:active { box-shadow: 0 2px 0 #2980b9; }
+
+        /* --- JELLY ART --- */
+        .jelly-anim-container, .sad-jelly-container { position: relative; width: 120px; height: 120px; margin-bottom: 20px; }
+        .happy-jelly-body { width: 100%; height: 100%; background: #2ecc71; border-radius: 50% 50% 45% 45%; border: 4px solid rgba(255,255,255,0.3); box-shadow: 0 0 20px rgba(46, 204, 113, 0.6); position: relative; animation: happyBounce 1s infinite ease-in-out; }
+        .sad-jelly-body { width: 100%; height: 100%; background: #FF6B6B; border-radius: 50% 50% 40% 40%; border: 4px solid rgba(255,255,255,0.3); box-shadow: 0 0 20px rgba(255, 107, 107, 0.4); position: relative; animation: sadTremble 3s infinite ease-in-out; }
+        .happy-eye, .sad-eye { position: absolute; top: 40px; width: 20px; height: 20px; background: #333; border-radius: 50%; }
+        .sad-eye { width: 25px; height: 8px; border-radius: 10px; }
+        .eye-left { left: 30px; } .eye-right { right: 30px; }
+        .sad-eye.left { left: 25px; transform: rotate(10deg); } .sad-eye.right { right: 25px; transform: rotate(-10deg); }
+        .happy-mouth { position: absolute; bottom: 35px; left: 50%; transform: translateX(-50%); width: 30px; height: 15px; border-bottom: 4px solid #333; border-radius: 50%; }
+        .sad-mouth { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); width: 30px; height: 15px; border-top: 4px solid #333; border-radius: 50%; }
+        .tear { position: absolute; top: 50px; width: 10px; height: 10px; background: #3498db; border-radius: 0 50% 50% 50%; transform: rotate(45deg); opacity: 0; animation: cryAnim 2s infinite; }
+        .tear.left { left: 25px; animation-delay: 0.5s; } .tear.right { right: 25px; animation-delay: 1.5s; }
+        @keyframes sadTremble { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 0.98) translateY(2px); } }
+        @keyframes happyBounce { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-10px) scale(1.05, 0.95); } }
+        @keyframes cryAnim { 0% { opacity: 0; top: 50px; } 30% { opacity: 1; } 80% { top: 90px; opacity: 0; } 100% { opacity: 0; } }
+
+        /* --- HARİTA & OYUN --- */
+        #level-map-screen { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; background: linear-gradient(180deg, #74ebd5 0%, #ACB6E5 100%); }
+        #level-map-screen::-webkit-scrollbar { display: none; }
+        #map-content { position: relative; width: 100%; height: 500vh; z-index: 10; }
+        .map-header-container { position: absolute; top: 0; width: 100%; text-align: center; z-index: 20; pointer-events: none; }
+        .fixed-back-btn { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 100; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        
+        #map-sky-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; overflow: hidden; pointer-events: none; }
+        .map-cloud { position: absolute; background: #fff; border-radius: 50%; opacity: 0.6; box-shadow: 0 5px 15px rgba(0,0,0,0.05); animation: mapCloudFloat linear infinite; }
+        .map-cloud::after, .map-cloud::before { content: ''; position: absolute; background: #fff; border-radius: 50%; }
+        .map-cloud::after { width: 50%; height: 80%; top: -40%; left: 15%; } .map-cloud::before { width: 40%; height: 60%; top: -30%; right: 15%; }
+        @keyframes mapCloudFloat { from { transform: translateX(-150px); } to { transform: translateX(100vw); } }
+        
+        .map-jelly-char { position: fixed; width: 80px; height: 80px; z-index: 100; animation: mapJellyJump 2s infinite ease-in-out; pointer-events: none; }
+        .map-jelly-char.left { left: 10px; bottom: 15%; animation-delay: 0s; } .map-jelly-char.right { right: 10px; bottom: 25%; animation-delay: 1s; }
+        .map-jelly-body { width: 100%; height: 100%; background: #FF9AA2; border-radius: 40% 40% 10% 10%; border: 3px solid rgba(255,255,255,0.5); box-shadow: inset -5px -5px 10px rgba(0,0,0,0.1); position: relative; display: flex; justify-content: center; align-items: center; animation: mapJellySquish 2s infinite ease-in-out; }
+        .map-jelly-eye { width: 18px; height: 18px; background: #fff; border-radius: 50%; margin: 0 4px; position: relative; margin-top: -10px; animation: mascotBlink 4s infinite; }
+        .map-jelly-pupil { width: 6px; height: 6px; background: #333; border-radius: 50%; position: absolute; top: 6px; right: 4px; }
+        .map-jelly-smile { position: absolute; bottom: 15px; width: 20px; height: 8px; border-bottom: 3px solid #fff; border-radius: 50%; }
+        @keyframes mapJellyJump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+        @keyframes mapJellySquish { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.05, 0.95); } }
+
+        /* Game & Shop UI */
+        #game-wrapper { display: none; z-index: 50; }
+        #game-container { position: relative; border: 8px solid #FFF; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); background-color: rgba(255, 255, 255, 0.1); backdrop-filter: blur(5px); overflow: hidden; }
+        canvas { display: block; }
+        .ui-element { position: absolute; background: #FFF; color: #FF6B6B; padding: 8px 15px; border-radius: 20px; font-size: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); font-weight: bold; z-index: 15; }
+        #ui-score { top: 20px; left: 50%; transform: translateX(-50%); font-size: 28px; color: #333; }
+        #ui-timer { top: 20px; right: 20px; color: #e74c3c; min-width: 60px; text-align: center; }
+        #ui-level-info { top: 20px; left: 20px; font-size: 16px; text-align: left; }
+        
+        #pause-menu, #records-modal, #shop-modal { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(8px); z-index: 200; flex-direction: column; align-items: center; justify-content: center; }
+        .modal-content { background: #fff; width: 85%; max-width: 450px; border-radius: 25px; padding: 25px; text-align: center; box-shadow: 0 15px 30px rgba(0,0,0,0.4); border: 6px solid #89f7fe; }
+        .shop-item { background: #f9f9f9; margin: 10px 0; padding: 10px; border-radius: 15px; display: flex; justify-content: space-between; align-items: center; border: 2px solid #eee; }
+        .shop-item-info { text-align: left; } .shop-item-title { font-size: 16px; color: #555; display: block; margin-bottom: 5px; } .shop-item-price { font-size: 14px; color: #f39c12; font-weight: bold; }
+        .shop-btn { background: #2ecc71; color: white; border: none; padding: 8px 15px; border-radius: 20px; font-family: 'Fredoka One', cursive; cursor: pointer; }
+        .shop-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #27ae60; } .shop-btn:disabled { background: #bdc3c7; box-shadow: none; cursor: not-allowed; transform: none; }
+        .shop-btn.ad-btn { background: #3498db; box-shadow: 0 4px 0 #2980b9; } .shop-btn.ad-btn:active { box-shadow: 0 2px 0 #2980b9; }
+        #ad-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #222; color: #fff; z-index: 300; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        #records-list { max-height: 300px; overflow-y: auto; margin: 20px 0; border-top: 2px solid #eee; border-bottom: 2px solid #eee; }
+        .score-row { display: flex; justify-content: space-between; padding: 10px 15px; font-size: 18px; color: #555; border-bottom: 1px solid #eee; }
+        
+        #mode-alert { display: none; position: absolute; top: 150px; left: 50%; transform: translateX(-50%); color: #e74c3c; font-size: 24px; font-weight: bold; text-shadow: 2px 2px 0 #fff; z-index: 25; animation: flashAlert 0.8s infinite; background: rgba(255,255,255,0.9); padding: 10px 25px; border-radius: 30px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); border: 3px solid #e74c3c; white-space: nowrap; }
+        @keyframes flashAlert { 0% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.1); } 100% { transform: translateX(-50%) scale(1); } }
+        
+        /* DEKORASYON */
+        .sun-character { position: absolute; top: -30px; right: -30px; width: 140px; height: 140px; background: #FDB813; border-radius: 50%; box-shadow: 0 0 40px #FDB813; z-index: 5; animation: sunSpin 30s linear infinite; }
+        .sun-face { position: relative; width: 100%; height: 100%; }
+        .sun-glasses { position: absolute; top: 40%; left: 20%; width: 60%; height: 20%; background: #333; border-radius: 0 0 20px 20px; }
+        .sun-glasses::before, .sun-glasses::after { content: ''; position: absolute; top: -8px; width: 45%; height: 120%; background: #333; border-radius: 50%; } .sun-glasses::after { right: 0; } .sun-glasses-bridge { position: absolute; top: 0; left: 45%; width: 10%; height: 5px; background: #333; }
+        .sun-smile { position: absolute; bottom: 25%; left: 35%; width: 30%; height: 15%; border-bottom: 5px solid #333; border-radius: 50%; }
+        .sun-ray { position: absolute; top: 50%; left: 50%; width: 200%; height: 10px; background: rgba(253, 184, 19, 0.4); transform-origin: center; z-index: -1; border-radius: 10px; }
+        @keyframes sunSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .rainbow { position: absolute; width: 120%; height: 80%; border-radius: 50%; top: 60%; left: 50%; transform: translate(-50%, 0); box-shadow: 0 0 0 20px rgba(255, 107, 107, 0.2), 0 0 0 40px rgba(255, 159, 67, 0.2), 0 0 0 60px rgba(254, 202, 87, 0.2), 0 0 0 80px rgba(29, 209, 161, 0.2), 0 0 0 100px rgba(72, 219, 251, 0.2); z-index: 1; pointer-events: none; }
+        .sparkle { position: absolute; background: white; width: 5px; height: 5px; border-radius: 50%; animation: sparkleAnim 2s infinite; z-index: 0; }
+        @keyframes sparkleAnim { 0% { opacity: 0; transform: scale(0); } 50% { opacity: 1; transform: scale(1.5); } 100% { opacity: 0; transform: scale(0); } }
+        .cloud-bg { position: absolute; background: #fff; border-radius: 100px; opacity: 0.9; box-shadow: 0 8px 15px rgba(0,0,0,0.1); animation: floatCloud linear infinite; z-index: 2; }
+        .cloud-bg::after, .cloud-bg::before { content: ''; position: absolute; background: #fff; border-radius: 50%; }
+        .cloud-bg::after { width: 50%; height: 100%; top: -50%; left: 15%; } .cloud-bg::before { width: 40%; height: 80%; top: -40%; right: 15%; }
+        
+        .mascot-container { position: relative; width: 140px; height: 140px; margin: 20px auto; z-index: 20; animation: mascotJump 2s infinite ease-in-out; }
+        .mascot-body { width: 100%; height: 100%; background: #FF6B6B; border-radius: 40% 40% 15% 15%; border: 5px solid rgba(255,255,255,0.6); box-shadow: inset -10px -10px 20px rgba(0,0,0,0.1); position: relative; display: flex; justify-content: center; align-items: center; animation: mascotSquish 2s infinite ease-in-out; }
+        .mascot-eye { width: 30px; height: 30px; background: #fff; border-radius: 50%; margin: 0 6px; position: relative; margin-top: -20px; animation: mascotBlink 4s infinite; }
+        .mascot-pupil { width: 12px; height: 12px; background: #333; border-radius: 50%; position: absolute; top: 8px; right: 6px; }
+        .mascot-smile { position: absolute; bottom: 30px; width: 35px; height: 15px; border-bottom: 5px solid #fff; border-radius: 50%; }
+        .mascot-cheek { position: absolute; top: 65px; width: 20px; height: 10px; background: rgba(255,0,0,0.2); border-radius: 50%; }
+        @keyframes mascotJump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+        @keyframes mascotSquish { 0%, 100% { transform: scale(1.05, 0.95); } 50% { transform: scale(0.95, 1.05); } }
+        @keyframes mascotBlink { 0%, 45%, 55%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.1); } }
+        h1.game-title { font-size: 50px; color: #fff; margin-bottom: 10px; letter-spacing: 2px; text-align: center; text-shadow: 4px 4px 0px #2980b9, 0 0 20px rgba(255,255,255,0.5); animation: titleWobble 3s ease-in-out infinite; z-index: 20; width: 100%; }
+        @keyframes titleWobble { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+        .level-node { position: absolute; width: 60px; height: 60px; background: #fff; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; color: #FF6B6B; border: 4px solid #fff; box-shadow: 0 6px 0 rgba(0,0,0,0.1), 0 10px 15px rgba(0,0,0,0.2); cursor: pointer; transition: transform 0.2s; z-index: 11; }
+        .level-node.locked { background: #bdc3c7; color: #7f8c8d; border-color: #95a5a6; box-shadow: 0 5px 0 #7f8c8d; cursor: not-allowed; }
+        .level-node.completed { background: #2ecc71; color: white; border-color: #27ae60; box-shadow: 0 5px 0 #219150; }
+        .level-node.unlocked { background: #3498db; color: white; border-color: #2980b9; box-shadow: 0 5px 0 #1f6391; animation: pulseNode 1.5s infinite; }
+        .level-path { position: absolute; background: repeating-linear-gradient(90deg, #fff, #fff 10px, transparent 10px, transparent 20px); height: 8px; transform-origin: 0 50%; z-index: 5; opacity: 0.8; border-radius: 4px; }
+        .gold-bubble { position: fixed; top: 20px; right: 20px; width: 90px; height: 90px; background: radial-gradient(circle at 30% 30%, #FFD700, #FDB931); border-radius: 50%; box-shadow: 0 0 20px rgba(255, 215, 0, 0.6), 0 5px 5px rgba(0,0,0,0.1); border: 4px solid #FFF; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #FFF; text-shadow: 1px 1px 2px rgba(0,0,0,0.3); z-index: 100; cursor: pointer; transition: transform 0.2s; }
+        .gold-bubble:hover { transform: scale(1.1); }
+        #instructions { margin-top: 10px; color: #fff; text-align: center; font-size: 16px; text-shadow: 1px 1px 2px rgba(0,0,0,0.2); }
+        .key { background: #fff; color: #66a6ff; padding: 4px 10px; border-radius: 8px; font-weight: bold; display: inline-block; margin: 0 3px; }
+        .close-btn { background: #FF6B6B; color: #fff; border: none; padding: 10px 30px; border-radius: 30px; font-family: 'Fredoka One', cursive; font-size: 18px; cursor: pointer; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+    <div id="ad-overlay">
+        <h1 id="ad-title" style="font-size:50px; color:#f1c40f;">ADVERTISEMENT</h1>
+        <p style="font-size:20px; color:#aaa;">(Video playing...)</p>
+        <div id="ad-timer" style="font-size:30px; margin-top:30px;">Closing in 3...</div>
+    </div>
+
+    <div id="main-menu" class="screen">
+        <button id="lang-btn" onclick="toggleLanguage()">🇹🇷 TR</button>
+
+        <div class="sun-character">
+            <div class="sun-face"><div class="sun-glasses"><div class="sun-glasses-bridge"></div></div><div class="sun-smile"></div></div>
+            <div class="sun-ray" style="transform: rotate(0deg);"></div><div class="sun-ray" style="transform: rotate(45deg);"></div><div class="sun-ray" style="transform: rotate(90deg);"></div><div class="sun-ray" style="transform: rotate(135deg);"></div>
+        </div>
+        <div class="rainbow"></div>
+        <div class="cloud-bg" style="width:200px; height:60px; top:10%; left:5%; animation-duration:25s;"></div>
+        <div class="cloud-bg" style="width:300px; height:80px; top:20%; right:-5%; animation-duration:35s;"></div>
+        <div class="cloud-bg" style="width:150px; height:50px; bottom:15%; left:20%; animation-duration:20s;"></div>
+        <div class="sparkle" style="top:20%; left:20%; animation-delay:0s;"></div>
+        <div class="sparkle" style="top:80%; left:80%; animation-delay:0.5s;"></div>
+        <div class="sparkle" style="top:30%; right:20%; animation-delay:1s;"></div>
+        <div class="sparkle" style="bottom:20%; left:40%; animation-delay:1.5s;"></div>
+        
+        <div class="mascot-container">
+            <div class="mascot-body">
+                <div class="mascot-eye"><div class="mascot-pupil"></div></div><div class="mascot-eye"><div class="mascot-pupil"></div></div><div class="mascot-smile"></div><div class="mascot-cheek" style="left:15px;"></div><div class="mascot-cheek" style="right:15px;"></div>
+            </div>
+        </div>
+
+        <h1 class="game-title" id="title-text">JELLY TOWERS</h1>
+        
+        <div class="menu-buttons-row">
+            <button class="menu-btn" id="btn-start" onclick="openLevelMap()">START</button>
+            <button class="menu-btn continue" id="btn-continue" onclick="continueLastLevel()">CONTINUE</button>
+            <button class="menu-btn records" id="btn-records" onclick="showRecords()">RECORDS</button>
+        </div>
+    </div>
+
+    <div id="level-map-screen" class="screen">
+        <div id="map-sky-bg">
+            <div class="map-cloud" style="width:150px; height:60px; top:5%; animation-duration:25s;"></div>
+            <div class="map-cloud" style="width:200px; height:80px; top:15%; animation-duration:35s; animation-delay:5s;"></div>
+            <div class="map-cloud" style="width:120px; height:50px; top:30%; animation-duration:20s; animation-delay:10s;"></div>
+            <div class="map-cloud" style="width:180px; height:70px; top:50%; animation-duration:40s; animation-delay:2s;"></div>
+            <div class="map-cloud" style="width:220px; height:90px; top:70%; animation-duration:30s; animation-delay:8s;"></div>
+        </div>
+        <div class="map-jelly-char left"><div class="map-jelly-body"><div class="map-jelly-eye"><div class="map-jelly-pupil"></div></div><div class="map-jelly-eye"><div class="map-jelly-pupil"></div></div><div class="map-jelly-smile"></div></div></div>
+        <div class="map-jelly-char right"><div class="map-jelly-body" style="background:#4facfe;"><div class="map-jelly-eye"><div class="map-jelly-pupil"></div></div><div class="map-jelly-eye"><div class="map-jelly-pupil"></div></div><div class="map-jelly-smile"></div></div></div>
+
+        <div class="map-header-container"><h1 class="game-title" id="map-title" style="font-size: 40px; margin-top: 20px;">LEVEL MAP</h1></div>
+        <div class="gold-bubble" onclick="openShop()" title="Shop">
+            <span id="shop-label" style="font-size: 10px; opacity: 0.9;">SHOP</span><span style="font-size: 20px; font-weight: bold;">🪙</span><span id="total-gold-display" style="font-size: 16px; font-weight: bold; margin-top: -2px;">0</span>
+        </div>
+        <div id="map-content"></div>
+        <button class="menu-btn fixed-back-btn" id="btn-back-menu" onclick="showMainMenu()">BACK</button>
+    </div>
+
+    <div id="shop-modal">
+        <div class="modal-content">
+            <h2 id="shop-header" style="color:#333; font-size:26px; margin:0;">🛒 SHOP</h2>
+            <p style="color:#777; margin-bottom: 10px;"><span id="balance-label">Balance:</span> <span id="shop-balance" style="color:#f39c12; font-weight:bold;">0</span> 🪙</p>
+            <div class="shop-item" style="border-color: #3498db; background: #f0f8ff;">
+                <div class="shop-item-info"><span class="shop-item-title" id="ad-item-title">📺 Watch Ad</span><span class="shop-item-price" style="color:#3498db;" id="ad-item-price">Free 50 Coins</span></div>
+                <button class="shop-btn ad-btn" id="btn-watch-ad" onclick="watchAd()">WATCH</button>
+            </div>
+            <div class="shop-item"><div class="shop-item-info"><span class="shop-item-title" id="skip-item-title">⏩ Skip Level</span><span class="shop-item-price">50 Jelly Coin</span></div><button class="shop-btn" id="btn-buy-skip" onclick="buySkipLevel()">BUY</button></div>
+            <div class="shop-item"><div class="shop-item-info"><span class="shop-item-title" id="color-item-title">🎨 Colors</span><span class="shop-item-price">50 Jelly Coin</span></div><button class="shop-btn" id="btn-buy-color" onclick="buyNewColors()">BUY</button></div>
+            <div id="shop-message" style="height: 20px; color: #2ecc71; font-size: 12px; font-weight: bold; margin: 5px 0;"></div>
+            <button class="close-btn" id="btn-close-shop" onclick="closeShop()">CLOSE</button>
+        </div>
+    </div>
+
+    <div id="records-modal">
+        <div class="modal-content">
+            <h2 id="records-header" style="color:#333; font-size:26px; margin:0;">🏆 RECORDS</h2>
+            <div id="records-list"></div>
+            <button class="close-btn" id="btn-close-records" onclick="hideRecords()">CLOSE</button>
+        </div>
+    </div>
+
+    <div id="game-over-screen" class="overlay-screen">
+        <div class="jelly-anim-container">
+            <div class="sad-jelly-body"><div class="sad-eye left"></div><div class="sad-eye right"></div><div class="sad-mouth"></div><div class="tear left"></div><div class="tear right"></div></div>
+        </div>
+        <h1 id="fail-title" style="color:#fff; font-size:40px; margin: 10px 0; text-shadow:2px 2px 0 #e74c3c;">FAILED!</h1>
+        <div style="color:#fff; font-size:18px; margin-bottom:10px;"><span id="fail-score-label">Score:</span> <span id="fail-score">0</span></div>
+        <h3 id="fail-msg" style="color:#ddd; margin-bottom:20px; text-align:center; font-size: 14px;">Don't give up!</h3>
+        <div class="go-btn-container">
+            <button class="big-btn btn-green" id="btn-fail-retry" onclick="startLevel(level)">🔄</button>
+            <button class="big-btn btn-red" id="btn-fail-menu" onclick="showMainMenu()">🏠</button>
+        </div>
+    </div>
+
+    <div id="level-cleared-screen" class="overlay-screen">
+        <div class="jelly-anim-container">
+            <div class="happy-jelly-body"><div class="happy-eye left"></div><div class="happy-eye right"></div><div class="happy-mouth"></div></div>
+        </div>
+        <h1 id="win-title" style="color:#2ecc71; font-size:40px; margin: 10px 0; text-shadow:2px 2px 0 #fff;">VICTORY!</h1>
+        <div style="color:#fff; font-size:22px; margin-bottom:5px;"><span id="win-score-label">Score:</span> <span id="win-score">0</span></div>
+        <div style="color:#FFD700; font-size:28px; font-weight:bold; margin-bottom:20px; text-shadow:1px 1px 2px rgba(0,0,0,0.3);">+<span id="win-gold">0</span> GOLD</div>
+        <div class="overlay-btn-container">
+            <button class="big-btn btn-green" id="btn-next-level" onclick="nextLevel()">⏩ NEXT</button>
+            <button class="big-btn btn-yellow" id="btn-claim-map" onclick="openLevelMap()">💰 MAP</button>
+        </div>
+    </div>
+
+    <div id="game-wrapper" class="screen">
+        <h2>☁️ JELLY TOWERS ☁️</h2>
+        <div id="game-container">
+            <canvas id="gameCanvas" width="400" height="600"></canvas>
+            <div id="ui-level-info" class="ui-element"><span id="ui-level-label">Lvl:</span> <span id="levelDisplay">1</span><br><span id="ui-target-label">TGT:</span> <span id="targetDisplay">100</span><br><span id="ui-record-label">Rec:</span> <span id="recordDisplay">0</span></div>
+            <div id="ui-score" class="ui-element"><span id="score">0</span></div>
+            <div id="ui-timer" class="ui-element"><span id="timer">60</span>s</div>
+            <div id="mode-alert">MODE ALERT</div>
+        </div>
+        <div id="instructions"><div class="key">←</div> <div class="key">→</div> <span id="inst-move">MOVE</span> &nbsp;|&nbsp; <div class="key">↓</div> <span id="inst-drop">DROP</span> &nbsp;|&nbsp; <div class="key">S</div> <span id="inst-pause">PAUSE</span></div>
+    </div>
+
+    <div id="pause-menu">
+        <h1 class="game-title" id="paused-title" style="font-size: 40px;">PAUSED</h1>
+        <button class="menu-btn" id="btn-resume" onclick="togglePause()">RESUME</button>
+        <button class="menu-btn" id="btn-pause-map" onclick="openLevelMap()">MAP</button>
+        <button class="menu-btn records" id="btn-pause-menu" onclick="showMainMenu()">MENU</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        const translations = {
+            en: {
+                title: "JELLY TOWERS", start: "START", continue: "CONTINUE", records: "RECORDS", mapTitle: "LEVEL MAP",
+                shop: "SHOP", backMenu: "BACK", shopHeader: "🛒 SHOP", balance: "Balance:",
+                watchAd: "📺 Watch Ad", freeCoins: "Free 50", skipLevel: "⏩ Skip Level",
+                changeColor: "🎨 Colors", buy: "BUY", max: "MAX", close: "CLOSE",
+                recordsHeader: "🏆 RECORDS", paused: "PAUSED", resume: "RESUME", failed: "FAILED!",
+                dontGiveUp: "Don't give up!", retry: "🔄 RETRY", menu: "🏠 MENU", victory: "VICTORY!",
+                score: "Score:", nextLevel: "⏩ NEXT", claimMap: "💰 MAP",
+                levelLabel: "Lvl:", targetLabel: "Tgt:", recordLabel: "Rec:",
+                instMove: "MOVE", instDrop: "DROP", instPause: "PAUSE",
+                modeWitcher: "⚠️ SPIKES! ⚠️", modeWind: "💨 WINDY! 💨",
+                modeTower: "🏚️ MOVING! 🏚️", modeGhost: "👻 GHOST! 👻",
+                witcherDrop: "⬇️ AVOID! ⬇️", shopMsgAd: "Thanks! +50",
+                shopMsgSkip: "Skipped!", shopMsgColor: "Changed!",
+                shopMsgPoor: "No Gold! ❌", adTitle: "ADVERTISEMENT"
+            },
+            tr: {
+                title: "JOLE KULELER", start: "BASLA", continue: "DEVAM", records: "REKOR", mapTitle: "HARITA",
+                shop: "MARKET", backMenu: "GERI", shopHeader: "🛒 MARKET", balance: "Bakiye:",
+                watchAd: "📺 Izle", freeCoins: "50 Altin", skipLevel: "⏩ Gec",
+                changeColor: "🎨 Renkler", buy: "AL", max: "SON", close: "KAPAT",
+                recordsHeader: "🏆 REKOR", paused: "DURDU", resume: "DEVAM", failed: "KAYBETTIN!",
+                dontGiveUp: "Pes Etme!", retry: "🔄 TEKRAR", menu: "🏠 MENU", victory: "ZAFER!",
+                score: "Puan:", nextLevel: "⏩ SONRAKI", claimMap: "💰 HARITA",
+                levelLabel: "Bol:", targetLabel: "Hdf:", recordLabel: "Rek:",
+                instMove: "HAREKET", instDrop: "BIRAK", instPause: "DURDUR",
+                modeWitcher: "⚠️ DIKENLER! ⚠️", modeWind: "💨 RUZGAR! 💨",
+                modeTower: "🏚️ HAREKET! 🏚️", modeGhost: "👻 HAYALET! 👻",
+                witcherDrop: "⬇️ BOSLUGA! ⬇️", shopMsgAd: "Sagol! +50",
+                shopMsgSkip: "Gecildi!", shopMsgColor: "Degisti!",
+                shopMsgPoor: "Yetersiz! ❌", adTitle: "REKLAM"
+            }
+        };
+        let currentLang = 'en';
+
+        const mainMenu = document.getElementById('main-menu');
+        const levelMapScreen = document.getElementById('level-map-screen');
+        const mapContent = document.getElementById('map-content');
+        const pauseMenu = document.getElementById('pause-menu');
+        const gameWrapper = document.getElementById('game-wrapper');
+        const recordsModal = document.getElementById('records-modal');
+        const shopModal = document.getElementById('shop-modal');
+        const adOverlay = document.getElementById('ad-overlay');
+        const modeAlert = document.getElementById('mode-alert');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const failScoreEl = document.getElementById('fail-score');
+        const levelClearedScreen = document.getElementById('level-cleared-screen');
+        const winScoreEl = document.getElementById('win-score');
+        const winGoldEl = document.getElementById('win-gold');
+        const recordsList = document.getElementById('records-list');
+        const btnContinue = document.getElementById('btn-continue');
+        const shopBalance = document.getElementById('shop-balance');
+        const shopMessage = document.getElementById('shop-message');
+        const scoreEl = document.getElementById('score');
+        const timerEl = document.getElementById('timer');
+        const levelEl = document.getElementById('levelDisplay');
+        const targetEl = document.getElementById('targetDisplay');
+        const recordEl = document.getElementById('recordDisplay');
+        const goldDisplay = document.getElementById('total-gold-display');
+
+        const BLOCK_SIZE = 60;
+        const SCROLL_THRESHOLD = 300; 
+        const OVERLAP_THRESHOLD = 0.5; 
+        const TENSION = 0.15; 
+        const DAMPING = 0.85; 
+        const TOTAL_LEVELS = 50; 
+
+        let dropSpeed = 3.5; let moveSpeed = 6; let score = 0; let currentLevelRecord = 0; let level = 1; 
+        let maxUnlockedLevel = 1; let targetScore = 100; let totalGold = 0; 
+        
+        let isWitcherMode = false; let isWindyMode = false; let isMovingTowerMode = false; let isGhostMode = false;
+        let currentWitcherChance = 0; let currentWitcherSpeedMult = 1; let currentWindForce = 0; let currentTowerSpeed = 0; let currentGhostFreq = 200;
+        let towerMoveSpeed = 1; let towerDirection = 1;
+
+        const PALETTES = [['#FF9AA2', '#FFB7B2', '#FFDAC1', '#E2F0CB', '#B5EAD7', '#C7CEEA'], ['#e74c3c', '#8e44ad', '#3498db', '#2ecc71', '#f1c40f', '#e67e22'], ['#2c3e50', '#e74c3c', '#ecf0f1', '#3498db', '#2980b9', '#bdc3c7'], ['#F94144', '#F3722C', '#F8961E', '#F9C74F', '#90BE6D', '#43AA8B']];
+        let activePaletteIndex = 0;
+        let timeLeft = 60; let lastTime = 0; let gameOver = false; let isPaused = false; let isCollapsing = false; let animationId;
+        const keys = { ArrowLeft: false, ArrowRight: false, ArrowDown: false };
+        let tower = []; let activeBlock; let clouds = []; 
+
+        const LEVEL_POSITIONS = [];
+        function generateLevelPositions() { for(let i = 1; i <= TOTAL_LEVELS; i++) { let percentY = 98 - ((i-1) * (96 / TOTAL_LEVELS)); let percentX = 50 + 35 * Math.sin(i * 0.8); LEVEL_POSITIONS.push({ left: percentX, top: percentY }); } }
+        generateLevelPositions();
+
+        window.onload = function() { loadProgress(); document.getElementById('lang-btn').innerText = '🇹🇷 TR'; updateLanguage(); showMainMenu(); };
+
+        function toggleLanguage() { currentLang = currentLang === 'en' ? 'tr' : 'en'; document.getElementById('lang-btn').innerHTML = currentLang === 'en' ? '🇹🇷 TR' : '🇬🇧 EN'; updateLanguage(); }
+        function updateLanguage() {
+            const t = translations[currentLang];
+            document.getElementById('title-text').innerText = t.title;
+            document.getElementById('btn-start').innerText = t.start;
+            updateContinueButton();
+            document.getElementById('btn-records').innerText = t.records;
+            document.getElementById('map-title').innerText = t.mapTitle;
+            document.getElementById('shop-label').innerText = t.shop;
+            document.getElementById('btn-back-menu').innerText = t.backMenu;
+            document.getElementById('shop-header').innerText = t.shopHeader;
+            document.getElementById('balance-label').innerText = t.balance;
+            document.getElementById('ad-item-title').innerText = t.watchAd;
+            document.getElementById('ad-item-price').innerText = t.freeCoins;
+            document.getElementById('btn-watch-ad').innerText = "WATCH";
+            document.getElementById('skip-item-title').innerText = t.skipLevel;
+            document.getElementById('color-item-title').innerText = t.changeColor;
+            updateShopButtons();
+            document.getElementById('btn-close-shop').innerText = t.close;
+            document.getElementById('records-header').innerText = t.recordsHeader;
+            document.getElementById('btn-close-records').innerText = t.close;
+            document.getElementById('paused-title').innerText = t.paused;
+            document.getElementById('btn-resume').innerText = t.resume;
+            document.getElementById('btn-pause-map').innerText = t.mapTitle;
+            document.getElementById('btn-pause-menu').innerText = t.menu;
+            document.getElementById('fail-title').innerText = t.failed;
+            document.getElementById('fail-score-label').innerText = t.score;
+            document.getElementById('fail-msg').innerText = t.dontGiveUp;
+            document.getElementById('btn-fail-retry').innerText = t.retry;
+            document.getElementById('btn-fail-menu').innerText = t.menu;
+            document.getElementById('win-title').innerText = t.victory;
+            document.getElementById('win-score-label').innerText = t.score;
+            document.getElementById('btn-next-level').innerText = t.nextLevel;
+            document.getElementById('btn-claim-map').innerText = t.claimMap;
+            document.getElementById('ui-level-label').innerText = t.levelLabel;
+            document.getElementById('ui-target-label').innerText = t.targetLabel;
+            document.getElementById('ui-record-label').innerText = t.recordLabel;
+            document.getElementById('inst-move').innerText = t.instMove;
+            document.getElementById('inst-drop').innerText = t.instDrop;
+            document.getElementById('inst-pause').innerText = t.instPause;
+            document.getElementById('ad-title').innerText = t.adTitle;
+        }
+
+        function loadProgress() {
+            maxUnlockedLevel = 50; totalGold = 150000;
+            const saveData = localStorage.getItem('jelly_progress'); if (saveData) { const data = JSON.parse(saveData); }
+            updateContinueButton();
+            activePaletteIndex = parseInt(localStorage.getItem('jelly_palette_index')) || 0;
+            updateGoldDisplay();
+        }
+        function saveProgress() {
+            const data = { maxUnlockedLevel: maxUnlockedLevel };
+            localStorage.setItem('jelly_progress', JSON.stringify(data));
+            localStorage.setItem('jelly_total_gold', totalGold);
+            localStorage.setItem('jelly_palette_index', activePaletteIndex);
+            updateContinueButton();
+        }
+        function updateContinueButton() { 
+            const t = translations[currentLang];
+            if(btnContinue) { 
+                if(maxUnlockedLevel > 1) { btnContinue.innerHTML = `${t.continue} (Lvl ${maxUnlockedLevel})`; btnContinue.style.opacity = "1"; btnContinue.style.pointerEvents = "auto"; } 
+                else { btnContinue.style.opacity = "0.5"; btnContinue.style.pointerEvents = "none"; }
+            }
+        }
+        function updateGoldDisplay() { if(goldDisplay) goldDisplay.innerText = totalGold; }
+
+        function openShop() { shopModal.style.display = 'flex'; shopBalance.innerText = totalGold; shopMessage.innerText = ""; updateShopButtons(); }
+        function closeShop() { shopModal.style.display = 'none'; }
+        function updateShopButtons() {
+            const t = translations[currentLang];
+            const btnSkip = document.getElementById('btn-buy-skip');
+            const btnColor = document.getElementById('btn-buy-color');
+            if(totalGold < 50) { btnSkip.disabled = true; btnColor.disabled = true; } else { btnSkip.disabled = false; btnColor.disabled = false; }
+            if(maxUnlockedLevel >= TOTAL_LEVELS) { btnSkip.disabled = true; btnSkip.innerText = t.max; } else { btnSkip.innerText = t.buy; }
+            btnColor.innerText = t.buy;
+        }
+        function watchAd() {
+            const t = translations[currentLang];
+            adOverlay.style.display = 'flex'; shopModal.style.display = 'none';
+            let secondsLeft = 3; const timerEl = document.getElementById('ad-timer'); timerEl.innerText = `Closing in ${secondsLeft}...`;
+            const countdown = setInterval(() => {
+                secondsLeft--; timerEl.innerText = `Closing in ${secondsLeft}...`;
+                if (secondsLeft <= 0) {
+                    clearInterval(countdown); adOverlay.style.display = 'none'; shopModal.style.display = 'flex';
+                    totalGold += 50; saveProgress(); shopBalance.innerText = totalGold; updateGoldDisplay();
+                    shopMessage.innerText = t.shopMsgAd; shopMessage.style.color = "#2ecc71"; updateShopButtons();
+                }
+            }, 1000);
+        }
+        function buySkipLevel() {
+            const t = translations[currentLang];
+            if (totalGold >= 50 && maxUnlockedLevel < TOTAL_LEVELS) { totalGold -= 50; maxUnlockedLevel++; saveProgress(); renderMap(); shopBalance.innerText = totalGold; shopMessage.innerText = t.shopMsgSkip; updateShopButtons(); } else { shopMessage.innerText = t.shopMsgPoor; shopMessage.style.color = "#e74c3c"; }
+        }
+        function buyNewColors() {
+            const t = translations[currentLang];
+            if (totalGold >= 50) { totalGold -= 50; activePaletteIndex = (activePaletteIndex + 1) % PALETTES.length; saveProgress(); shopBalance.innerText = totalGold; shopMessage.innerText = t.shopMsgColor; shopMessage.style.color = "#2ecc71"; updateShopButtons(); } else { shopMessage.innerText = t.shopMsgPoor; shopMessage.style.color = "#e74c3c"; }
+        }
+
+        function showMainMenu() { 
+            resetGameState(); mainMenu.style.display = 'flex'; levelMapScreen.style.display = 'none'; 
+            gameWrapper.style.display = 'none'; pauseMenu.style.display = 'none'; 
+            recordsModal.style.display = 'none'; shopModal.style.display = 'none'; gameOverScreen.style.display = 'none'; levelClearedScreen.style.display = 'none';
+        }
+        
+        function openLevelMap() {
+            mainMenu.style.display = 'none'; pauseMenu.style.display = 'none'; 
+            gameWrapper.style.display = 'none'; levelMapScreen.style.display = 'block'; gameOverScreen.style.display = 'none'; levelClearedScreen.style.display = 'none';
+            renderMap(); updateGoldDisplay();
+            setTimeout(() => {
+                const targetNode = document.querySelector(`.level-node.unlocked`) || document.querySelector(`.level-node.completed:last-of-type`);
+                if (targetNode) targetNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                else { const mapScreen = document.getElementById('level-map-screen'); mapScreen.scrollTop = mapScreen.scrollHeight; }
+            }, 100);
+        }
+        function renderMap() {
+            mapContent.innerHTML = ''; 
+            for (let i = 0; i < LEVEL_POSITIONS.length - 1; i++) {
+                const start = LEVEL_POSITIONS[i]; const end = LEVEL_POSITIONS[i+1];
+                const pathLine = document.createElement('div'); pathLine.className = 'level-path';
+                const w = mapContent.offsetWidth || 500; const h = mapContent.offsetHeight || 4000;
+                const x1 = (start.left / 100) * w; const y1 = (start.top / 100) * h;
+                const x2 = (end.left / 100) * w; const y2 = (end.top / 100) * h;
+                const length = Math.sqrt(Math.pow(x2-x1,2) + Math.pow(y2-y1,2));
+                const angle = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+                pathLine.style.width = `${length}px`; pathLine.style.left = `${x1 + 30}px`; 
+                pathLine.style.top = `${y1 + 30}px`; pathLine.style.transform = `rotate(${angle}deg)`;
+                if (i + 2 <= maxUnlockedLevel) pathLine.style.opacity = "0.9"; else pathLine.style.opacity = "0.3";
+                mapContent.appendChild(pathLine);
+            }
+            LEVEL_POSITIONS.forEach((pos, index) => {
+                const lvlNum = index + 1; const node = document.createElement('div'); node.className = 'level-node';
+                node.style.left = pos.left + '%'; node.style.top = pos.top + '%';
+                if (lvlNum <= maxUnlockedLevel) {
+                    node.innerText = lvlNum; node.onclick = () => startLevel(lvlNum);
+                    if (localStorage.getItem(`jellyRecord_Level_${lvlNum}`)) node.innerHTML += `<div class="level-stars">★</div>`;
+                    if (lvlNum < maxUnlockedLevel) node.classList.add('completed'); else node.classList.add('unlocked');
+                } else { node.classList.add('locked'); node.innerHTML = '🔒'; }
+                mapContent.appendChild(node);
+            });
+        }
+        function continueLastLevel() { startLevel(maxUnlockedLevel); }
+        function showRecords() { recordsList.innerHTML = ''; let hasRecords = false; for (let i = 1; i <= TOTAL_LEVELS; i++) { let rec = localStorage.getItem(`jellyRecord_Level_${i}`); if (rec && parseInt(rec) > 0) { hasRecords = true; let row = document.createElement('div'); row.className = 'score-row'; row.innerHTML = `<span>Lvl ${i}</span> <span style="color:#2ecc71;">${rec}</span>`; recordsList.appendChild(row); } } if (!hasRecords) recordsList.innerHTML = '<div style="color:#999;">No records</div>'; recordsModal.style.display = 'flex'; }
+        function hideRecords() { recordsModal.style.display = 'none'; }
+        function resetGameState() { gameOver = true; isPaused = true; isCollapsing = false; if(animationId) cancelAnimationFrame(animationId); }
+
+        function startLevel(lvl) {
+            level = lvl;
+            isWitcherMode = false; isWindyMode = false; isMovingTowerMode = false; isGhostMode = false;
+            currentWitcherChance = 0; currentWitcherSpeedMult = 1; currentWindForce = 0; currentTowerSpeed = 0; currentGhostFreq = 200;
+
+            if (level >= 11 && level <= 20) { isWitcherMode = true; let progress = level - 10; currentWitcherChance = 0.20 + (progress * 0.02); currentWitcherSpeedMult = 1.2 + (progress * 0.08); } 
+            else if (level >= 21 && level <= 30) { isWindyMode = true; let progress = level - 20; currentWindForce = 1.0 + (progress * 0.20); }
+            else if (level >= 31 && level <= 40) { isMovingTowerMode = true; let progress = level - 30; currentTowerSpeed = 1.0 + (progress * 0.25); }
+            else if (level >= 41 && level <= 50) { isGhostMode = true; let progress = level - 40; currentGhostFreq = 200 - (progress * 15); }
+
+            let blocksNeeded = 10 + (level - 1);
+            if (blocksNeeded > 20) blocksNeeded = 20 + Math.floor((level - 20) / 5);
+            if (blocksNeeded > 25) blocksNeeded = 25;
+            targetScore = blocksNeeded * 10; 
+
+            let baseTimePerBlock = 3.5; 
+            if (level > 30) baseTimePerBlock = 3.2;
+            let calculatedTime = blocksNeeded * baseTimePerBlock;
+            if (isWitcherMode) calculatedTime += 15; if (isWindyMode) calculatedTime += 10; if (isMovingTowerMode) calculatedTime += 10; if (isGhostMode) calculatedTime += 15;   
+            if (level <= 5) calculatedTime = 60;
+            timeLeft = Math.ceil(calculatedTime);
+
+            levelMapScreen.style.display = 'none'; mainMenu.style.display = 'none';
+            pauseMenu.style.display = 'none'; gameWrapper.style.display = 'flex';
+            gameOverScreen.style.display = 'none'; levelClearedScreen.style.display = 'none';
+            
+            score = 0; 
+            if (level <= 25) { dropSpeed = 3.5 + (level * 0.25); } else { let speedAt25 = 3.5 + (25 * 0.25); dropSpeed = speedAt25 + ((level - 25) * 0.12); }
+            
+            gameOver = false; isPaused = false; isCollapsing = false; 
+            currentLevelRecord = parseInt(localStorage.getItem(`jellyRecord_Level_${level}`)) || 0;
+
+            let alertText = "";
+            const t = translations[currentLang];
+            modeAlert.style.display = 'none'; 
+            if (isWitcherMode) alertText = t.modeWitcher;
+            else if (isWindyMode) alertText = t.modeWind;
+            else if (isMovingTowerMode) alertText = t.modeTower;
+            else if (isGhostMode) alertText = t.modeGhost;
+
+            if (alertText) { modeAlert.innerText = alertText; modeAlert.style.display = 'block'; setTimeout(() => { modeAlert.style.display = 'none'; }, 3000); }
+
+            updateUI(); initClouds(); createBase(); spawnNewBlock();
+            lastTime = Date.now(); if(animationId) cancelAnimationFrame(animationId);
+            gameLoop();
+        }
+        function togglePause() { if (gameOver || isCollapsing) return; isPaused = !isPaused; if (isPaused) pauseMenu.style.display = 'flex'; else { pauseMenu.style.display = 'none'; lastTime = Date.now(); } }
+        function nextLevel() { if (level < TOTAL_LEVELS) { startLevel(level + 1); } else { openLevelMap(); } }
+
+        function drawRoundedRectPath(ctx, x, y, w, h, r) {
+            ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+        }
+        function initClouds() { clouds = []; for(let i=0; i<6; i++) clouds.push(createCloud(Math.random() * canvas.height)); }
+        function createCloud(y) { return { x: Math.random() * canvas.width, y: y, speed: 0.2 + Math.random()*0.5, size: 20 + Math.random()*30, opacity: 0.3 + Math.random()*0.4 }; }
+        function updateClouds() { clouds.forEach(cloud => { cloud.y += cloud.speed; if (cloud.y > canvas.height + 50) { cloud.y = -50; cloud.x = Math.random()*canvas.width; } }); }
+        function drawClouds() {
+            clouds.forEach(cloud => {
+                ctx.fillStyle = `rgba(255, 255, 255, ${cloud.opacity})`; ctx.beginPath();
+                ctx.arc(cloud.x, cloud.y, cloud.size, 0, Math.PI*2); ctx.arc(cloud.x - cloud.size*0.7, cloud.y + cloud.size*0.2, cloud.size*0.6, 0, Math.PI*2); ctx.arc(cloud.x + cloud.size*0.7, cloud.y + cloud.size*0.2, cloud.size*0.6, 0, Math.PI*2); ctx.fill();
+            });
+        }
+        function createBase() { tower = []; tower.push({ x: canvas.width/2 - 50, y: canvas.height - 40, width: 100, height: 40, color: '#95a5a6', isBase: true, scaleX: 1, scaleY: 1, scaleVx: 0, scaleVy: 0, rotation: 0, rotSpeed: 0, vx: 0, vy: 0, expression: 'base' }); }
+        
+        function spawnNewBlock() {
+            const randomX = Math.random() * (canvas.width - BLOCK_SIZE);
+            let spawnWitcher = (isWitcherMode && Math.random() < currentWitcherChance);
+            activeBlock = { 
+                x: randomX, y: -BLOCK_SIZE - 20, width: BLOCK_SIZE, height: BLOCK_SIZE, 
+                color: spawnWitcher ? '#2c3e50' : getRandomColor(), 
+                expression: spawnWitcher ? 'angry' : 'curious', 
+                isWitcher: spawnWitcher,
+                scaleX: 1, scaleY: 1, scaleVx: 0, scaleVy: 0, rotation: 0, rotSpeed: 0, vx: 0, vy: 0 
+            };
+            const t = translations[currentLang];
+            if (spawnWitcher) { modeAlert.innerText = t.witcherDrop; modeAlert.style.display = 'block'; } 
+            else if (!isWindyMode && !isMovingTowerMode && !isGhostMode) { modeAlert.style.display = 'none'; }
+        }
+        function getRandomColor() { const colors = PALETTES[activePaletteIndex]; return colors[Math.floor(Math.random() * colors.length)]; }
+
+        function update() {
+            if (isPaused) return;
+            updateClouds(); 
+            if (isCollapsing) {
+                let allOffScreen = true; [...tower, activeBlock].forEach(b => { b.vy += 0.8; b.x += b.vx; b.y += b.vy; b.rotation += b.rotSpeed; b.expression = 'sad'; if (b.y < canvas.height + 100) allOffScreen = false; });
+                if (allOffScreen && !gameOver) endGame(translations[currentLang].failed, false);
+                return;
+            }
+            if (gameOver) return;
+
+            let now = Date.now();
+            if (now - lastTime >= 1000) { 
+                timeLeft--; timerEl.innerText = timeLeft; timerEl.style.color = timeLeft <= 10 ? "#ff0000" : "#e74c3c";
+                if (timeLeft <= 0) checkLevelCondition(false);
+                lastTime = now;
+            }
+
+            [activeBlock, ...tower].forEach(b => {
+                let fx = (1 - b.scaleX) * TENSION; b.scaleVx += fx; b.scaleVx *= DAMPING; b.scaleX += b.scaleVx;
+                let fy = (1 - b.scaleY) * TENSION; b.scaleVy += fy; b.scaleVy *= DAMPING; b.scaleY += b.scaleVy;
+            });
+
+            if (isWindyMode) { let windForce = Math.sin(now / 1000) * currentWindForce; activeBlock.x += windForce; }
+            if (isMovingTowerMode) {
+                let baseBlock = tower[0];
+                if (baseBlock.x <= 0 || baseBlock.x + baseBlock.width >= canvas.width) towerDirection *= -1;
+                let shift = currentTowerSpeed * towerDirection;
+                tower.forEach(b => b.x += shift);
+            }
+
+            if (keys.ArrowLeft && activeBlock.x > 0) activeBlock.x -= moveSpeed;
+            if (keys.ArrowRight && activeBlock.x + activeBlock.width < canvas.width) activeBlock.x += moveSpeed;
+            let currentDropSpeed = keys.ArrowDown ? dropSpeed * 3 : dropSpeed;
+            if (activeBlock.isWitcher) currentDropSpeed *= currentWitcherSpeedMult;
+
+            activeBlock.y += currentDropSpeed;
+
+            let targetBlock = tower[tower.length - 1];
+            if (activeBlock.y + activeBlock.height >= targetBlock.y && activeBlock.y < targetBlock.y + 20) {
+                let overlapStart = Math.max(activeBlock.x, targetBlock.x);
+                let overlapEnd = Math.min(activeBlock.x + activeBlock.width, targetBlock.x + targetBlock.width);
+                let overlapWidth = overlapEnd - overlapStart;
+
+                if (overlapWidth > 0) {
+                    if (activeBlock.isWitcher) { triggerCollapse(); } else {
+                        let neededOverlap = (level > 20) ? 0.4 : 0.5;
+                        if (overlapWidth >= activeBlock.width * neededOverlap) {
+                            activeBlock.y = targetBlock.y - activeBlock.height; 
+                            targetBlock.scaleY = 0.6; targetBlock.scaleX = 1.3; activeBlock.scaleY = 0.7; activeBlock.scaleX = 1.2; activeBlock.expression = 'happy';
+                            tower.push({ ...activeBlock });
+                            score += 10;
+                            if (score > currentLevelRecord) { currentLevelRecord = score; recordEl.innerText = currentLevelRecord; }
+                            scoreEl.innerText = score;
+                            
+                            // OTOMATİK ZAFER KONTROLÜ
+                            if (score >= targetScore) { completeLevel(true); return; }
+                            
+                            let currentScrollThreshold = (level > 20) ? 450 : 300;
+                            if (activeBlock.y < currentScrollThreshold) {
+                                let shift = currentScrollThreshold - activeBlock.y;
+                                tower.forEach(b => b.y += shift);
+                            }
+                            tower = tower.filter(b => b.y < canvas.height + 150);
+                            spawnNewBlock();
+                        } else { triggerCollapse(); }
+                    }
+                }
+            }
+            if (activeBlock.y > canvas.height) { if (activeBlock.isWitcher) { spawnNewBlock(); } else { triggerCollapse(); } }
+            if (!isCollapsing && !gameOver) {
+                if (!activeBlock.isWitcher) {
+                    if (activeBlock.y + activeBlock.height > targetBlock.y + 10) activeBlock.expression = 'sad'; else activeBlock.expression = 'curious';
+                }
+            }
+        }
+        function triggerCollapse() {
+            isCollapsing = true; skipBtn.style.display = 'none'; modeAlert.style.display = 'none';
+            tower.forEach(b => { b.vx = (Math.random()-0.5)*10; b.vy = -5-Math.random()*5; b.rotSpeed = (Math.random()-0.5)*0.3; });
+            activeBlock.vx = (Math.random()-0.5)*10; activeBlock.vy = -5; activeBlock.rotSpeed = (Math.random()-0.5)*0.3;
+        }
+        function updateUI() { scoreEl.innerText = score; levelEl.innerText = level; targetEl.innerText = targetScore; recordEl.innerText = currentLevelRecord; }
+        function checkLevelCondition(forcedSkip) { if (score >= targetScore) completeLevel(forcedSkip); else if (!forcedSkip) endGame(translations[currentLang].failed, false); }
+
+        function completeLevel(forced) {
+            let key = `jellyRecord_Level_${level}`; let oldRec = parseInt(localStorage.getItem(key)) || 0;
+            if (score > oldRec) localStorage.setItem(key, score);
+            let earnedGold = 0;
+            if (level === maxUnlockedLevel) { 
+                earnedGold = Math.floor(targetScore * 0.10); 
+                totalGold += earnedGold; 
+                if (level < TOTAL_LEVELS) maxUnlockedLevel++;
+            }
+            saveProgress(); 
+            gameOver = true; isCollapsing = false; skipBtn.style.display = 'none'; 
+            
+            winScoreEl.innerText = score; winGoldEl.innerText = earnedGold; levelClearedScreen.style.display = 'flex';
+        }
+
+        function endGame(text, success) {
+            gameOver = true; isCollapsing = false; skipBtn.style.display = 'none'; modeAlert.style.display = 'none';
+            setTimeout(() => {
+                failScoreEl.innerText = score;
+                gameOverScreen.style.display = 'flex';
+            }, 50);
+        }
+
+        function drawFace(ctx, x, y, w, h, expression) {
+            ctx.save(); ctx.translate(x, y);
+            const eyeOffsetX = w*0.22; const eyeOffsetY = h*0.25; const eyeWidth = w*0.18; const eyeHeight = h*0.28;
+            ctx.fillStyle = "#333"; ctx.beginPath();
+            if (expression === 'angry') {
+                ctx.moveTo(w/2 - eyeOffsetX - 10, eyeOffsetY - 5); ctx.lineTo(w/2 - eyeOffsetX + 10, eyeOffsetY + 5);
+                ctx.moveTo(w/2 + eyeOffsetX + 10, eyeOffsetY - 5); ctx.lineTo(w/2 + eyeOffsetX - 10, eyeOffsetY + 5); ctx.stroke();
+                ctx.fillStyle = "#e74c3c"; ctx.beginPath(); ctx.arc(w/2 - eyeOffsetX, eyeOffsetY + 5, 4, 0, Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(w/2 + eyeOffsetX, eyeOffsetY + 5, 4, 0, Math.PI*2); ctx.fill();
+            } else {
+                ctx.fillStyle = "#333"; ctx.ellipse(w/2 - eyeOffsetX, eyeOffsetY, eyeWidth, eyeHeight, 0, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(w/2 + eyeOffsetX, eyeOffsetY, eyeWidth, eyeHeight, 0, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(w/2 - eyeOffsetX - 3, eyeOffsetY - 5, eyeWidth*0.3, 0, Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(w/2 + eyeOffsetX - 3, eyeOffsetY - 5, eyeWidth*0.3, 0, Math.PI*2); ctx.fill();
+            }
+            ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.strokeStyle = "#333"; ctx.beginPath();
+            if (expression === 'happy') ctx.arc(w/2, h/2 + 5, w * 0.15, 0, Math.PI);
+            else if (expression === 'curious') ctx.ellipse(w/2, h/2 + 8, 4, 4, 0, 0, Math.PI * 2);
+            else if (expression === 'sad') { ctx.moveTo(w/2 - 10, h/2 + 15); ctx.quadraticCurveTo(w/2, h/2 + 10, w/2 + 10, h/2 + 15); } 
+            else if (expression === 'angry') { ctx.moveTo(w/2 - 10, h/2 + 15); ctx.lineTo(w/2 - 5, h/2 + 10); ctx.lineTo(w/2, h/2 + 15); ctx.lineTo(w/2 + 5, h/2 + 10); ctx.lineTo(w/2 + 10, h/2 + 15); }
+            ctx.stroke(); ctx.restore();
+        }
+        function drawJellyBlock(block) {
+            if (isGhostMode && block === activeBlock) { let sine = Math.sin(Date.now() / currentGhostFreq); let alpha = 0.5 + (0.8 * sine); if(alpha < 0) alpha = 0; if(alpha > 1) alpha = 1; ctx.globalAlpha = alpha; } else { ctx.globalAlpha = 1.0; }
+            const centerX = block.x + block.width/2; const centerY = block.y + block.height/2;
+            ctx.save(); ctx.translate(centerX, centerY);
+            if(block.rotation) ctx.rotate(block.rotation);
+            ctx.scale(block.scaleX, block.scaleY); ctx.translate(-centerX, -centerY);
+            ctx.fillStyle = block.color; 
+            ctx.strokeStyle = block.isWitcher ? "#000" : "rgba(255,255,255,0.6)"; 
+            ctx.lineWidth = 4;
+            if (block.isWitcher) {
+                ctx.beginPath(); ctx.moveTo(block.x, block.y); ctx.lineTo(block.x + block.width, block.y); ctx.lineTo(block.x + block.width, block.y + block.height);
+                for(let i=0; i<block.width; i+=10) { ctx.lineTo(block.x + block.width - i - 5, block.y + block.height + 5); ctx.lineTo(block.x + block.width - i - 10, block.y + block.height); }
+                ctx.lineTo(block.x, block.y); ctx.fill(); ctx.stroke();
+            } else {
+                drawRoundedRectPath(ctx, block.x, block.y, block.width, block.height, 15); ctx.fill(); ctx.stroke();
+            }
+            ctx.fillStyle = "rgba(255,255,255,0.3)"; ctx.beginPath(); ctx.ellipse(block.x + block.width*0.3, block.y + block.height*0.25, block.width*0.15, block.height*0.08, Math.PI/4, 0, Math.PI*2); ctx.fill();
+            if (!block.isBase) drawFace(ctx, block.x, block.y, block.width, block.height, block.expression);
+            ctx.restore();
+            ctx.globalAlpha = 1.0; 
+        }
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height); drawClouds();
+            [...tower, activeBlock].forEach(b => { if(b !== activeBlock || !isCollapsing) drawJellyBlock(b); });
+            if(!isCollapsing && activeBlock) drawJellyBlock(activeBlock);
+        }
+        function gameLoop() {
+            update(); draw();
+            if (!gameOver || isPaused || isCollapsing) animationId = requestAnimationFrame(gameLoop);
+        }
+        document.addEventListener('keydown', (e) => {
+            if (keys.hasOwnProperty(e.key)) keys[e.key] = true;
+            if (gameOver && score < targetScore) {
+                if (e.code === 'Space') startLevel(level);
+                if (e.code === 'Escape') showMainMenu();
+            }
+            if (gameOver && score >= targetScore) {
+                if (e.code === 'Enter') openLevelMap();
+            }
+            if (!gameOver && !isCollapsing && (e.key === 's' || e.key === 'S' || e.key === 'ı')) togglePause();
+            if (e.code === 'Enter' && score >= targetScore && !gameOver && !isCollapsing) checkLevelCondition(true);
+        });
+        document.addEventListener('keyup', (e) => { if (keys.hasOwnProperty(e.key)) keys[e.key] = false; });
+        window.addEventListener('resize', () => { if (levelMapScreen.style.display === 'block') renderMap(); });
+    </script>
+</body>
+</html>
